@@ -90,6 +90,14 @@ nav button.on i{filter:none;opacity:1}
 .row .t small{color:var(--mut);font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .a{font-weight:600;white-space:nowrap;text-align:right}
 .row .a small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.row.acc{gap:10px}
+.row.acc .t{flex:0 1 auto}
+.row.acc .accstrip{flex:1 1 16px;min-width:16px;height:3px;border-radius:2px;background:var(--line)}
+.row.acc .accbal{flex:none;font-weight:600;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.acc .accbal small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.row.acc .accrule{width:1px;align-self:stretch;margin:2px 2px 2px 0;background:var(--line);flex:none}
+.row.acc .accbtn{width:36px;height:36px;background:var(--chip);flex:none}
+.row.acc .accbtn.danger{color:var(--exp)}
 .row:active{opacity:.6}
 .day{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin:14px 4px 6px;font-weight:600}
 .bar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin-top:5px}
@@ -111,6 +119,9 @@ nav button.on i{filter:none;opacity:1}
 @keyframes up{from{transform:translateY(90px);opacity:0}}
 .sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .sh .ttl{flex:1;font-weight:600;font-size:17px;text-align:center}
+.setc{padding:12px}
+.setc .btn{margin-top:0}
+.setc .btn+.btn{margin-top:8px}
 .lbl{font-size:12px;color:var(--mut);margin:10px 4px 5px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -1004,8 +1015,17 @@ function vAcc(){
   var h='<div class="card" style="text-align:center;position:relative"><button class="ib" style="position:absolute;top:6px;right:6px;width:36px;height:36px;font-size:17px;background:var(--chip)" onclick="toggleAccView()">'+(sep?'💱':'🪙')+'</button>'+
     '<div class="mut">Общий баланс · '+(sep?'по валютам':'в '+sym(main()))+'</div><div class="big"'+(sep?' style="font-size:22px;line-height:1.3"':'')+'>'+(sep?multi(totals(),'','<br>'):fmt(totalMain()))+'</div>'+
     (function(){var t=debtTotals();return t.lent||t.owed?'<div class="mut" style="font-size:12.5px;margin-top:4px">'+(t.lent?'мне должны <span class="inc">+'+fmt(t.lent)+'</span>':'')+(t.lent&&t.owed?' · ':'')+(t.owed?'я должен <span class="exp">−'+fmt(t.owed)+'</span>':'')+'</div>':''})()+'</div><div class="card">';
+  var maxCh=1;
+  S.accounts.forEach(function(a){
+    var b=balance(a.id),s=fmt(b,a.currency);
+    var extra=!sep&&a.currency!==main()?'≈ '+fmt(conv(b,a.currency,today())):'';
+    maxCh=Math.max(maxCh,s.length,extra.length);
+  });
   S.accounts.forEach(function(a){var b=balance(a.id);
-    h+='<div class="row" onclick="accMenu(\''+a.id+'\')">'+circ(a,'sm')+'<div class="t"><div>'+esc(a.name)+'</div><small>'+a.currency+'</small></div><div class="a'+(b<0?' exp':'')+'">'+fmt(b,a.currency)+(!sep&&a.currency!==main()?'<small>≈ '+fmt(conv(b,a.currency,today()))+'</small>':'')+'</div></div>'});
+    var approx=!sep&&a.currency!==main()?'<small>≈ '+fmt(conv(b,a.currency,today()))+'</small>':'';
+    h+='<div class="row acc" onclick="accMenu(\''+a.id+'\')">'+circ(a,'sm')+'<div class="t"><div>'+esc(a.name)+'</div><small>'+a.currency+'</small></div><span class="accstrip"></span><div class="accbal'+(b<0?' exp':'')+'" style="width:'+maxCh+'ch">'+fmt(b,a.currency)+approx+'</div><span class="accrule"></span>'+
+     '<button type="button" class="ib accbtn" aria-label="Изменить счёт" onclick="event.stopPropagation();editAcc(\''+a.id+'\')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 16.5V20h3.5L18.8 8.7l-3.5-3.5L4 16.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.9l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>'+
+     '<button type="button" class="ib accbtn danger" aria-label="Удалить счёт" onclick="event.stopPropagation();delAcc(\''+a.id+'\')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2M8 7l.8 12h6.4L16 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>'});
   h+='</div><button class="btn ghost" onclick="editAcc()">+ Добавить счёт</button><button class="btn ghost" onclick="openQuick()">⚡ Быстрые счета на главном экране</button>';
   if(S.accounts.length>1)h+='<button class="btn ghost" onclick="newTx({type:\'transfer\'})">⇄ Перевод между счетами</button>';
   return h+vDebts();
@@ -1015,8 +1035,7 @@ function accMenu(id){var a=acc(id);
   sheet('<div class="sh"><span class="ttl">'+ico(a.icon)+' '+esc(a.name)+' · '+fmt(balance(id),a.currency)+'</span></div>'+
    '<button class="btn ghost" onclick="newTx({type:\'expense\',accountId:\''+id+'\'})">− Расход</button>'+
    '<button class="btn ghost" onclick="newTx({type:\'income\',accountId:\''+id+'\'})">+ Доход</button>'+
-   (S.accounts.length>1?'<button class="btn ghost" onclick="newTx({type:\'transfer\',accountId:\''+id+'\'})">⇄ Перевод</button>':'')+
-   '<button class="btn ghost" onclick="editAcc(\''+id+'\')">✏️ Изменить счёт</button>');
+   (S.accounts.length>1?'<button class="btn ghost" onclick="newTx({type:\'transfer\',accountId:\''+id+'\'})">⇄ Перевод</button>':''));
 }
 
 /* ---------- transactions ---------- */
@@ -1511,27 +1530,28 @@ function tpl(id){return S.tpl.find(function(x){return x.id===id})}
 function tplIcon(x){return x.type==='transfer'?'⇄':(cat(x.categoryId)||{icon:'❔'}).icon}
 function vTplRow(){
   if(!S.tpl.length)return '';
-  return '<div class="chips" style="margin-bottom:8px">'+S.tpl.map(function(x){return '<button class="chip" onclick="useTpl(\''+x.id+'\')">'+ico(tplIcon(x))+' '+esc(x.name)+' <b style="margin-left:2px">'+fmt(x.amount,curOf(x.accountId))+'</b></button>'}).join('')+
+  return '<div class="chips" style="margin-bottom:8px">'+S.tpl.map(function(x){return '<button class="chip" onclick="formTpl(\''+x.id+'\')">'+ico(tplIcon(x))+' '+esc(tplName(x))+'</button>'}).join('')+
     '<button class="chip" style="padding-left:12px" onclick="openTpl()">⭐ шаблоны</button></div>';
 }
-function tplFromTx(){
-  var a=calc(F.expr);if(!(a>0)){toast('Сначала введите сумму');return}
-  var c=cat(F.categoryId),x={id:uid(),name:(F.note.trim()||(F.type==='transfer'?'Перевод':c?c.name:'Операция')).slice(0,18),type:F.type,amount:a,accountId:F.accountId,note:F.note.trim(),tags:F.tags.slice()};
-  if(F.type==='transfer')x.toAccountId=F.toAccountId;else x.categoryId=F.categoryId;
-  S.tpl.push(x);save();toast('Шаблон «'+x.name+'» сохранён — он появится над списком операций');
+function tplName(x){return x.name||(x.type==='transfer'?'Перевод':(cat(x.categoryId)||{}).name||'Шаблон')}
+function tplOfCat(id){return S.tpl.find(function(x){return x.type!=='transfer'&&x.categoryId===id})}
+// кнопка в окне категории: добавить категорию в шаблоны или убрать её оттуда
+function tplToggle(id){
+  var x=tplOfCat(id),c=cat(id);if(!c)return;
+  if(x){S.tpl=S.tpl.filter(function(y){return y!==x});toast('Убрано из шаблонов')}
+  else{S.tpl.push({id:uid(),type:c.type,categoryId:id});toast('«'+c.name+'» добавлена в шаблоны')}
+  save();render();drawEd();
 }
-function useTpl(id){
-  var x=tpl(id);if(!x)return;
-  if(!acc(x.accountId)||(x.type==='transfer'?!acc(x.toAccountId):!cat(x.categoryId))){toast('Шаблон устарел: нет счёта или категории');return}
-  var t={id:uid(),type:x.type,amount:x.amount,accountId:x.accountId,date:today(),note:x.note||'',ts:Date.now()};if(x.tags&&x.tags.length)t.tags=x.tags.slice();
-  if(x.type==='transfer'){t.toAccountId=x.toAccountId;if(curOf(x.accountId)!==curOf(x.toAccountId)){var was=fxMiss;fxMiss=false;var v=rc(conv(x.amount,curOf(x.accountId),t.date,curOf(x.toAccountId)),curOf(x.toAccountId));if(!fxMiss&&v>0)t.toAmount=v;fxMiss=was}}
-  else t.categoryId=x.categoryId;
-  S.tx.push(t);save();render();refreshRates(false);toast('Добавлено: '+x.name+' '+(x.type==='income'?'+':x.type==='expense'?'−':'')+fmt(x.amount,curOf(x.accountId)));
+// нажатие на шаблон (в виджете или над списком операций): открываем форму операции с его категорией, сумму человек вводит сам
+function formTpl(id){
+  var x=tpl(id);if(!x||(x.type==='transfer'?!acc(x.accountId)||!acc(x.toAccountId):!cat(x.categoryId))){newTx({});if(x)toast('Шаблон устарел: нет счёта или категории');return}
+  newTx({type:x.type,categoryId:x.categoryId,accountId:acc(x.accountId)?x.accountId:null});
+  if(x.type==='transfer'&&F){F.toAccountId=x.toAccountId;fixForm();drawTx()}
 }
 function openTpl(){
   var h='<div class="sh"><button class="ib" onclick="closeSheet()">✕</button><span class="ttl">Шаблоны операций</span><span style="width:42px"></span></div>'+
-    '<div class="mut" style="font-size:13px;margin:0 4px 8px">Нажатие на шаблон над списком операций сразу добавляет операцию сегодняшним числом. Новый шаблон создаётся кнопкой «В шаблоны» в форме операции. Первые два шаблона показываются и в виджете.</div><div class="card" style="padding:4px 12px">';
-  S.tpl.forEach(function(x,i){h+='<div class="row" style="gap:8px"><span class="circ sm" style="background:var(--chip)">'+ico(tplIcon(x))+'</span><div class="t"><div>'+esc(x.name)+'</div><small>'+esc((acc(x.accountId)||{}).name||'—')+' · '+fmt(x.amount,curOf(x.accountId))+'</small></div>'+
+    '<div class="mut" style="font-size:13px;margin:0 4px 8px">Шаблон — быстрый вход в категорию: нажатие открывает ввод операции с уже выбранной категорией. Чтобы добавить шаблон, откройте категорию на изменение (✏️ на главном экране) и нажмите «⭐ В шаблоны».</div><div class="card" style="padding:4px 12px">';
+  S.tpl.forEach(function(x,i){h+='<div class="row" style="gap:8px"><span class="circ sm" style="background:var(--chip)">'+ico(tplIcon(x))+'</span><div class="t"><div>'+esc(tplName(x))+'</div><small>'+(x.type==='transfer'?'перевод':x.type==='income'?'доход':'расход')+(acc(x.accountId)?' · '+esc(acc(x.accountId).name):'')+'</small></div>'+
     (i?'<button class="mini" onclick="tplMove('+i+')">▲</button>':'')+'<button class="mini" onclick="tplDel(\''+x.id+'\')">✕</button></div>'});
   sheet(h+'</div>');
 }
@@ -1609,17 +1629,17 @@ function delDebt(){var id=D.id;ask('Удалить долг со всей ист
 /* --- виджет на рабочем столе и действия из него --- */
 function updateWidget(){
   if(!A||!A.setWidget)return;
-  try{var n=new Date(),key=iso(n).slice(0,7),sp=0;S.tx.forEach(function(t){if(t.type==='expense'&&t.date.slice(0,7)===key)sp+=tconv(t)});
-    A.setWidget(JSON.stringify({bal:fmt(totalMain()),spent:MONTHS[n.getMonth()].toLowerCase()+': −'+fmt(sp),tpl:S.tpl.slice(0,2).map(function(x){return {id:x.id,name:x.name}})}))}catch(e){}
+  try{A.setWidget(JSON.stringify({bal:fmt(totalMain()),tpl:wcat().map(function(id){return cat(id)}).filter(function(c){return c}).map(function(c){return {id:c.id,name:c.name}})}))}catch(e){}
 }
 window.onAction=function(){
   if(!A||!A.takeAction)return;var a=A.takeAction();if(!a)return;
-  if(a==='add'){tab='tx';render();newTx({})}else if(a.indexOf('tpl:')===0){tab='tx';render();useTpl(a.slice(4))}
+  if(a==='add'){tab='tx';render();newTx({})}else if(a.indexOf('tpl:')===0){var wc=cat(a.slice(4));tab='tx';render();if(wc)newTx({type:wc.type,categoryId:wc.id});else formTpl(a.slice(4))}
 };
 
 /* ---------- sheets / dialogs ---------- */
 var ovT=0;
-function sheet(html){if(J3.ok)J3.unmount();clearTimeout(ovT);var o=document.getElementById('ov'),was=o.classList.contains('on'),el=document.getElementById('sheet');o.classList.remove('closing');el.innerHTML=html;o.classList.add('on');if(!was)el.scrollTop=0}
+var sheetBack=null;   // куда возвращает системная кнопка «Назад» из вложенного окна
+function sheet(html,back){sheetBack=back||null;if(J3.ok)J3.unmount();clearTimeout(ovT);var o=document.getElementById('ov'),was=o.classList.contains('on'),el=document.getElementById('sheet');o.classList.remove('closing');el.innerHTML=html;o.classList.add('on');if(!was)el.scrollTop=0}
 function closeSheet(){var o=document.getElementById('ov');F=null;CPK=null;if(document.activeElement)document.activeElement.blur();if(!o.classList.contains('on')||o.classList.contains('closing'))return;
   o.classList.add('closing');clearTimeout(ovT);ovT=setTimeout(function(){o.classList.remove('on');o.classList.remove('closing');if(J3.ok)J3.unmount()},170)}
 function sheetOpen(){var c=document.getElementById('ov').classList;return c.contains('on')&&!c.contains('closing')}
@@ -1661,7 +1681,7 @@ function drawTx(){
   h+='<div class="chips" style="margin:-4px 0 8px">'+tg.map(function(g,n){return '<button class="chip'+(F.tags.indexOf(g)>=0?' on':'')+'" style="padding:5px 10px;font-size:13px" onclick="tagToggle(tg_['+n+'])">#'+esc(g)+'</button>'}).join('')+
     '<input placeholder="# метка" maxlength="20" style="flex:0 0 104px;padding:5px 10px;font-size:13px;border-radius:20px" onchange="tagAdd(this.value)"></div>';tg_=tg;
   h+='<div class="keys">'+['7','8','9','÷','4','5','6','×','1','2','3','−','.','0','⌫','+'].map(function(k){return '<button class="'+(/\d|\./.test(k)?'':'op')+'" onclick="key(\''+k+'\')">'+(k==='.'?',':k)+'</button>'}).join('')+'</div>';
-  h+='<button class="btn" onclick="saveTx()">'+(F.id?'Сохранить':'Добавить')+'</button><div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="margin:0;font-size:14px" onclick="ruleFromTx()">🔁 Регулярной</button><button class="btn ghost" style="margin:0;font-size:14px" onclick="tplFromTx()">⭐ В шаблоны</button></div>';
+  h+='<button class="btn" onclick="saveTx()">'+(F.id?'Сохранить':'Добавить')+'</button><button class="btn ghost" onclick="ruleFromTx()">🔁 Сделать регулярной</button>';
   sheet(h);updAmt();
   [].forEach.call(document.querySelectorAll('#sheet .chip.on'),function(c){c.scrollIntoView({block:'nearest',inline:'center'})});
 }
@@ -1743,6 +1763,7 @@ function drawEd(){
   else if(E.type==='expense')h+='<div class="lbl">Бюджет на месяц (необязательно)</div><input inputmode="decimal" placeholder="Без лимита" value="'+esc(E.num)+'" oninput="E.num=this.value">'+
     '<div class="lbl">Неизрасходованный остаток бюджета</div><div class="seg"><button class="'+(!E.roll?'on':'')+'" onclick="E.roll=false;drawEd()">Сгорает</button><button class="'+(E.roll?'on':'')+'" onclick="E.roll=true;drawEd()">Переносится</button></div>';
   h+='<div style="height:14px"></div><button class="btn" onclick="saveEd()">Сохранить</button>';
+  if(E.id&&isC)h+='<button class="btn ghost" style="margin-top:8px" onclick="tplToggle(\''+E.id+'\')">'+(tplOfCat(E.id)?'★ Убрать из шаблонов':'⭐ В шаблоны')+'</button>';
   if(E.id)h+='<button class="btn danger" onclick="delEd()">Удалить</button>';
   sheet(h);
 }
@@ -1813,21 +1834,26 @@ function dustCat(id,done){
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SVG_P3D.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace('width="1.2em" height="1.2em"','width="30" height="30"'))}
   else{o.font='25px sans-serif';o.textAlign='center';o.textBaseline='middle';o.fillText(c.icon,Z/2,Z/2+2);go()}
 }
-function delEd(){
-  var id=E.id;
-  if(E.kind==='cat'){askDelCat(id);return}
+function delAcc(id, name){
+  var a=acc(id); if(!a) return;
+  var label=arguments.length>1?name:a.name;
   var n=S.tx.filter(function(t){return t.accountId===id||t.toAccountId===id}).length;
   if(S.accounts.length<2){toast('Нельзя удалить единственный счёт');return}
-  ask('Удалить счёт «'+E.name+'»?'+(n?' Вместе с ним будут удалены операции: '+n+'.':''),'Удалить',function(){
-    S.accounts=S.accounts.filter(function(a){return a.id!==id});S.tx=S.tx.filter(function(t){return t.accountId!==id&&t.toAccountId!==id});
+  ask('Удалить счёт «'+label+'»?'+(n?' Вместе с ним будут удалены операции: '+n+'.':''),'Удалить',function(){
+    S.accounts=S.accounts.filter(function(x){return x.id!==id});S.tx=S.tx.filter(function(t){return t.accountId!==id&&t.toAccountId!==id});
     S.rules=S.rules.filter(function(r){return r.accountId!==id&&r.toAccountId!==id});S.tpl=S.tpl.filter(function(x){return x.accountId!==id&&x.toAccountId!==id});
     S.debts.forEach(function(d){d.ops.forEach(function(o){if(o.accountId===id){delete o.accountId;delete o.accAmount}})});S.due=S.due.filter(function(d){return rule(d.rule)});
     S.goals.forEach(function(g){g.ops.forEach(function(o){if(o.accountId===id){delete o.accountId;delete o.accAmount}})});
     fixState();save();closeSheet();render()});
 }
+function delEd(){
+  var id=E.id;
+  if(E.kind==='cat'){askDelCat(id);return}
+  delAcc(id, E.name);
+}
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='3.7',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.3',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
@@ -1852,7 +1878,7 @@ function drawPick(){
   var h='<div class="pchead"><div class="sh"><button class="ib" onclick="CPK.back()">‹</button><span class="ttl">Выбор валюты</span><span style="width:42px"></span></div>'+
     '<input id="pcq" placeholder="🔍 Поиск: название или код" value="'+esc(CPK.q)+'" oninput="CPK.q=this.value;pickList()">'+
     '<div class="seg" id="pcseg" style="margin-top:8px">'+PCATS.map(function(x){return '<button data-k="'+x[0]+'" onclick="CPK.cat=\''+x[0]+'\';CPK.q=\'\';document.getElementById(\'pcq\').value=\'\';pickList();document.getElementById(\'sheet\').scrollTop=0">'+x[1]+'</button>'}).join('')+'</div></div><div id="pcl"></div>';
-  sheet(h);document.getElementById('sheet').scrollTop=0;pickList();
+  sheet(h,function(){var pb=CPK.back;CPK=null;pb()});document.getElementById('sheet').scrollTop=0;pickList();
 }
 function pickList(){
   var el=document.getElementById('pcl');if(!el)return;var q=CPK.q.trim().toLowerCase(),h='';
@@ -1871,20 +1897,39 @@ function curPicked(c){var p=CPK;CPK=null;p.pick(c);refreshRates(false)}
 var DATA_BTNS='<button class="btn ghost" onclick="exportJson()">💾 Сохранить резервную копию</button><button class="btn ghost" onclick="importJson()">📂 Восстановить из копии</button><button class="btn ghost" onclick="exportCsv()">📄 Экспорт операций в CSV</button><button class="btn danger" onclick="wipe()">Удалить все данные</button>';
 function openSettings(){
   var h='<div class="sh"><button class="ib" onclick="closeSheet()">✕</button><span class="ttl">Настройки</span><span style="width:42px"></span></div>';
-  h+='<div class="lbl">Тема</div><div class="seg">'+[['system','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(function(t){return '<button class="'+(S.theme===t[0]?'on':'')+'" onclick="S.theme=\''+t[0]+'\';save();applyTheme();openSettings()">'+t[1]+'</button>'}).join('')+'</div>';
-  if(!A)h+=webNote();else h+='<div class="lbl">Обновления</div>'+
-     '<div class="seg" style="margin:0 0 8px"><button class="'+(S.autoUpdate!==false?'on':'')+'" onclick="S.autoUpdate=true;save();openSettings()">Проверять при запуске</button><button class="'+(S.autoUpdate===false?'on':'')+'" onclick="S.autoUpdate=false;save();openSettings()">Только вручную</button></div>'+
-     '<button class="btn ghost" onclick="checkUpdate(true)">🔄 Проверить обновления</button>';
-  h+='<div class="lbl">Основная валюта</div>'+curBtn(main(),'pickCur(main(),function(c){S.currency=c;save();render();openSettings()},openSettings)');
-  var used={},rl=[],tb=fxTable(today());if(main()!=='USD')used.USD=1;   // показываем только курс доллара к основной валюте
-  Object.keys(used).forEach(function(c){if(tb&&tb[c]&&tb[main()])rl.push('1 '+sym(c)+' = '+(tb[main()]/tb[c]).toLocaleString('ru-RU',{maximumFractionDigits:4})+' '+sym(main()))});
-  h+='<div class="mut" style="font-size:13px;margin:8px 4px">Все суммы показываются в основной валюте. Операции пересчитываются по курсу на свой день, остатки счетов — по текущему. Валюта каждого счёта задаётся в его настройках.<br>'+
-     (S.fxDate?'Курс от '+S.fxDate.split('-').reverse().join('.')+(rl.length?': '+rl.join(', '):''):'Курс ещё не загружен')+'</div>'+
-     '<button class="btn ghost" onclick="refreshRates(true)">💱 Обновить курс</button>';
-  h+='<div class="lbl">Данные</div>'+DATA_BTNS;
-  h+='<div class="mut" style="text-align:center;font-size:12px;margin-top:10px">Копилка '+esc(A&&A.version?A.version():WEBVER+' · веб-версия')+' · данные хранятся только на этом устройстве<br>Курсы валют: currency-api (fawazahmed0), exchangerate-api.com</div>';
+  var sec=function(t,b){return '<div class="h" style="margin-top:14px">'+t+'</div><div class="card setc">'+b+'</div>'};
+  // оформление
+  h+=sec('Оформление','<div class="lbl" style="margin-top:0">Тема</div><div class="seg" style="margin:0">'+[['system','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(function(t){return '<button class="'+(S.theme===t[0]?'on':'')+'" onclick="S.theme=\''+t[0]+'\';save();applyTheme();openSettings()">'+t[1]+'</button>'}).join('')+'</div>');
+  // валюта
+  var rl='',tb=fxTable(today());if(main()!=='USD'&&tb&&tb[main()])rl=': 1 $ = '+tb[main()].toLocaleString('ru-RU',{maximumFractionDigits:4})+' '+sym(main());   // показываем только курс доллара к основной валюте
+  h+=sec('Валюта','<div class="lbl" style="margin-top:0">Основная валюта</div>'+curBtn(main(),'pickCur(main(),function(c){S.currency=c;save();render();openSettings()},openSettings)')+
+     '<div class="mut" style="font-size:13px;margin:8px 2px">Все суммы показываются в основной валюте. Операции пересчитываются по курсу на свой день, остатки счетов — по текущему. Валюта каждого счёта задаётся в его настройках.<br>'+
+     (S.fxDate?'Курс от '+S.fxDate.split('-').reverse().join('.')+rl:'Курс ещё не загружен')+'</div>'+
+     '<button class="btn ghost" onclick="refreshRates(true)">💱 Обновить курс</button>');
+  // виджет (только в Android-приложении)
+  if(A&&A.setWidget){var w=wcat(),wb='';
+    [0,1].forEach(function(n){var c=cat(w[n]);wb+='<div class="lbl"'+(n?'':' style="margin-top:0"')+'>'+(n?'Правая':'Левая')+' кнопка</div><button class="selbtn" onclick="pickWcat('+n+')">'+(c?ico(c.icon)+' '+esc(c.name):'Не показывать')+'</button>'});
+    h+=sec('Виджет',wb+'<div class="mut" style="font-size:13px;margin:8px 2px 0">Кнопка в виджете открывает ввод операции с уже выбранной категорией — остаётся набрать сумму. Сам виджет добавляется с рабочего стола: долгое нажатие → «Виджеты» → «Копилка».</div>')}
+  // данные
+  h+=sec('Данные',DATA_BTNS);
+  // обновления / веб-версия
+  if(A)h+=sec('Обновления','<div class="seg" style="margin:0 0 8px"><button class="'+(S.autoUpdate!==false?'on':'')+'" onclick="S.autoUpdate=true;save();openSettings()">Проверять при запуске</button><button class="'+(S.autoUpdate===false?'on':'')+'" onclick="S.autoUpdate=false;save();openSettings()">Вручную</button></div>'+
+     '<button class="btn ghost" onclick="checkUpdate(true)">🔄 Проверить обновления</button>');
+  else h+=sec('Веб-версия',webNote().replace('<div class="lbl">Веб-версия</div>',''));
+  h+=sec('О приложении','<div class="mut" style="font-size:13px">Копилка '+esc(A&&A.version?A.version():WEBVER+' · веб-версия')+'<br>Данные хранятся только на этом устройстве.<br>Курсы валют: currency-api (fawazahmed0), exchangerate-api.com</div>');
   sheet(h);
 }
+// какие две категории показывает виджет: [левая, правая]; пока не выбирали — категории первых двух шаблонов
+function wcat(){var w;if(Array.isArray(S.wcat))w=S.wcat.slice(0,2);else{var src=Array.isArray(S.wtpl)?S.wtpl.map(function(id){return tpl(id)}):S.tpl.slice(0,2);w=src.map(function(x){return x&&x.type!=='transfer'?x.categoryId:null})}
+  while(w.length<2)w.push(null);return w.map(function(id){return cat(id)?id:null})}
+function pickWcat(n){
+  var w=wcat(),h='<div class="sh"><button class="ib" onclick="openSettings()">‹</button><span class="ttl">'+(n?'Правая':'Левая')+' кнопка виджета</span><span style="width:42px"></span></div><div class="card" style="padding:4px 12px">';
+  h+='<div class="row" onclick="setWcat('+n+',\'\')"><span class="circ sm" style="background:var(--chip)">🚫</span><div class="t"><div>Не показывать</div></div>'+(!w[n]?'<b style="color:var(--pri);font-size:18px">✓</b>':'')+'</div></div>';
+  [['expense','Расходы'],['income','Доходы']].forEach(function(t){var l=S.categories.filter(function(c){return c.type===t[0]});if(!l.length)return;
+    h+='<div class="h">'+t[1]+'</div><div class="card" style="padding:4px 12px">'+l.map(function(c){return '<div class="row" style="padding:8px 2px" onclick="setWcat('+n+',\''+c.id+'\')">'+circ(c,'sm')+'<div class="t"><div>'+esc(c.name)+'</div>'+(w[1-n]===c.id?'<small>сейчас на другой кнопке</small>':'')+'</div>'+(w[n]===c.id?'<b style="color:var(--pri);font-size:18px">✓</b>':'')+'</div>'}).join('')+'</div>'});
+  sheet(h,openSettings);document.getElementById('sheet').scrollTop=0;
+}
+function setWcat(n,id){var w=wcat();id=id||null;if(id&&w[1-n]===id)w[1-n]=w[n];w[n]=id;S.wcat=w;save();openSettings()}
 function outFile(name,mime,text){
   if(A){A.exportFile(name,mime,text);return}
   // на iPhone файл надёжнее всего отдаётся через системное меню «Поделиться» (оттуда — «Сохранить в Файлы»)
@@ -1987,7 +2032,7 @@ window.onUpdateState=function(st,msg){drawUpd(st,msg)};
 /* ---------- back button (called from Android) ---------- */
 window.handleBack=function(){
   if(document.getElementById('dlg').classList.contains('on')){closeDlg();return true}
-  if(sheetOpen()&&CPK&&document.getElementById('pcl')){var pb=CPK.back;CPK=null;pb();return true}
+  if(sheetOpen()&&sheetBack){var sb=sheetBack;sb();return true}
   if(sheetOpen()){closeSheet();return true}
   if(editMode){editMode=false;render();return true}
   if(tab!=='home'){go('home');return true}
