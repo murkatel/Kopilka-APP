@@ -98,7 +98,7 @@ nav button.on i{filter:none;opacity:1}
 .row.acc .accrule{width:1px;align-self:stretch;margin:2px 2px 2px 0;background:var(--line);flex:none}
 .row.acc .accbtn{width:36px;height:36px;background:var(--chip);flex:none}
 .row.acc .accbtn.danger{color:var(--exp)}
-.row.due-month{background:#fff1e8;border-radius:10px;margin:2px 0}
+.row.due-month{background:#fff1e8;border-radius:10px;margin:2px -8px;padding-left:10px;padding-right:10px}
 [data-theme=dark] .row.due-month{background:#3a2418}
 .row:active{opacity:.6}
 .day{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin:14px 4px 6px;font-weight:600}
@@ -1403,7 +1403,7 @@ function vRulesCard(){
   if(!S.rules.length)return h+'<button class="btn ghost" style="margin-bottom:10px" onclick="openRules()">🔁 Регулярные операции и напоминания</button>';
   var d=new Date();d.setDate(d.getDate()+45);var up=upcoming(iso(d)).slice(0,3);
   h+='<div class="card" style="padding:6px 12px"><div class="mut" style="font-size:12.5px;margin:0;padding:4px 0;display:flex;justify-content:space-between" onclick="openRules()"><span>Ближайшие регулярные</span><span>все ›</span></div>';
-  up.forEach(function(x){h+='<div class="row'+(x.date.slice(0,7)===today().slice(0,7)?' due-month':'')+'" style="padding:6px 2px" onclick="openPay(\''+x.r.id+'\')">'+circ(ruleIcon(x.r),'sm')+'<div class="t"><div>'+esc(ruleTitle(x.r))+'</div><small>'+dm(x.date)+(x.r.auto?' · авто':' · спросит')+'</small></div><div class="a">'+ruleAmt(x.r)+'</div></div>'});
+  up.forEach(function(x){h+='<div class="row'+(x.date.slice(0,7)===today().slice(0,7)?' due-month':'')+'" style="padding-top:6px;padding-bottom:6px" onclick="openPay(\''+x.r.id+'\')">'+circ(ruleIcon(x.r),'sm')+'<div class="t"><div>'+esc(ruleTitle(x.r))+'</div><small>'+dm(x.date)+(x.r.auto?' · авто':' · спросит')+'</small></div><div class="a">'+ruleAmt(x.r)+'</div></div>'});
   if(!up.length)h+='<div class="mut" style="padding:6px 2px;font-size:13px">В ближайшие полтора месяца ничего не запланировано</div>';
   return h+'</div>';
 }
@@ -1855,7 +1855,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.4',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.5',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
