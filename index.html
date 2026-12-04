@@ -127,6 +127,12 @@ nav button.on i{filter:none;opacity:1}
 .lbl{font-size:12px;color:var(--mut);margin:10px 4px 5px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.dchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.dchips::-webkit-scrollbar{display:none}
+.dchip{flex:none;padding:7px 12px;border-radius:12px;background:var(--chip);font-size:13px;white-space:nowrap;text-align:center}
+.dchip small{display:block;font-size:11.5px;color:var(--mut)}
+.dchip.on{background:var(--pri);color:var(--pri-t)}
+.dchip.on small{color:var(--pri-t)}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px 7px 8px;border-radius:20px;background:var(--card);border:2px solid transparent;font-size:14px;white-space:nowrap}
 .chip.on{border-color:var(--pri);font-weight:600}
 .amt{text-align:right;padding:8px 6px 4px;min-height:64px}
@@ -216,6 +222,9 @@ nav button.on i{transform:translateY(-1px) scale(1.12)}
 .goals.tiles{display:grid;grid-template-columns:1fr 1fr}
 .goal{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;transition:transform .1s;min-width:0;display:flex}
 .goal:active{transform:scale(.98)}
+.goal.fin{opacity:.75}
+.gsep{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:6px 2px 0;color:var(--mut);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.gsep::before,.gsep::after{content:"";flex:1;height:1px;background:var(--line)}
 .scene{display:flex;align-items:flex-end;justify-content:center;padding-bottom:9px;position:relative;overflow:hidden;flex:none;width:112px;min-height:112px}
 .tiles .goal{flex-direction:column}
 .tiles .scene{width:auto;height:124px}
@@ -776,10 +785,11 @@ function cat(id){return S.categories.find(function(c){return c.id===id})}
 function balance(id){
   var a=acc(id),b=a?(+a.initial||0):0;
   S.tx.forEach(function(t){
+    if(t.date>today())return;
     if(t.accountId===id)b+=t.type==='income'?t.amount:-t.amount;
     if(t.type==='transfer'&&t.toAccountId===id)b+=t.toAmount!=null?t.toAmount:t.amount;
   });
-  (S.goals||[]).forEach(function(g){g.ops.forEach(function(o){if(o.accountId===id)b-=o.accAmount||0})});
+  (S.goals||[]).forEach(function(g){g.ops.forEach(function(o){if(o.accountId===id&&o.date<=today())b-=o.accAmount||0})});
   (S.debts||[]).forEach(function(d){d.ops.forEach(function(o){if(o.accountId===id)b+=o.accAmount||0})});return r2(b);
 }
 function totals(){var m={};S.accounts.forEach(function(a){m[a.currency]=(m[a.currency]||0)+balance(a.id)});return m}
@@ -1041,10 +1051,23 @@ function accMenu(id){var a=acc(id);
 }
 
 /* ---------- transactions ---------- */
+function vPlanned(){
+  var td=today(),l=S.tx.filter(function(t){return t.date>td}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)});
+  if(!l.length||query)return '';
+  var net=0,days=[];
+  l.forEach(function(t){if(t.type!=='transfer')net+=t.type==='income'?tconv(t):-tconv(t);if(days.indexOf(t.date)<0)days.push(t.date)});
+  var h='<div class="card" style="padding:6px 12px"><div class="mut" style="font-size:12.5px;margin:0;padding:4px 0;display:flex;justify-content:space-between"><span>Предстоящие · '+l.length+'</span><span>'+(net>0?'+':'')+fmt(net)+'</span></div>';
+  h+='<div class="dchips">'+days.slice(0,6).map(function(d,i){var s=0;l.forEach(function(x){if(x.date===d&&x.type!=='transfer')s+=x.type==='income'?tconv(x):-tconv(x)});
+    return '<div class="dchip'+(i===0?' on':'')+'">'+dm(d)+'<small>'+(s?(s>0?'+':'')+fmt(s):'—')+'</small></div>'}).join('')+'</div>';
+  l.slice(0,5).forEach(function(t){var c=t.type==='transfer'?{icon:'⇄',color:'var(--chip)'}:(cat(t.categoryId)||{icon:'❔',color:'var(--chip)'}),cls=t.type==='income'?'inc':t.type==='expense'?'':'mut',sg=t.type==='income'?'+':t.type==='expense'?'−':'';
+    h+='<div class="row" onclick="editTx(\''+t.id+'\')">'+circ(c,'sm')+'<div class="t"><div>'+esc(txTitle(t))+'</div><small>'+dm(t.date)+' · '+esc((acc(t.accountId)||{}).name||'—')+'</small></div><div class="a '+cls+'">'+sg+fmt(t.amount,curOf(t.accountId))+'</div></div>'});
+  if(l.length>5)h+='<div class="mut" style="font-size:12.5px;padding:6px 2px">и ещё '+(l.length-5)+'</div>';
+  return h+'</div>';
+}
 function vTx(){
   var l=monthTx(),i=sumType(l,'income'),e=sumType(l,'expense');
   return '<div class="sum3"><div><b class="inc">+'+fmt(i)+'</b><small>доходы</small></div><div><b class="exp">−'+fmt(e)+'</b><small>расходы</small></div><div><b>'+fmt(i-e)+'</b><small>итог</small></div></div>'+
-   vTplRow()+vRulesCard()+'<div class="two" style="margin:0 0 4px"><input placeholder="🔍 Поиск по всем месяцам" value="'+esc(query)+'" oninput="query=this.value;renderTxList()"><button class="ib'+(txView==='cal'?' on':'')+'" style="flex:none;background:var(--chip);border-radius:12px" onclick="calToggle()">📅</button></div>'+
+   vTplRow()+vRulesCard()+'<div class="two" style="margin:0 0 4px"><input placeholder="🔍 Поиск по всем месяцам" value="'+esc(query)+'" oninput="query=this.value;renderTxList()"><button class="ib'+(txView==='cal'?' on':'')+'" style="flex:none;background:var(--chip);border-radius:12px" onclick="calToggle()">📅</button></div>'+vPlanned()+
    (txView==='cal'?vCalendar():'')+'<div id="txl"></div>';
 }
 function txTitle(t){if(t.type==='debt')return debtOpTitle(t.d,t.o);if(t.type==='save')return (t.o.amount>0?'В копилку «':'Из копилки «')+t.g.name+'»';if(t.type==='transfer')return 'Перевод';var c=cat(t.categoryId);return c?c.name:'Без категории'}
@@ -1060,7 +1083,7 @@ function renderTxList(){
   var el=document.getElementById('txl');if(!el)return;
   var q=query.trim().toLowerCase();
   // с текстом в поиске ищем по всем месяцам, иначе показываем выбранный месяц (или один день, выбранный в календаре)
-  var key=ym(),inM=function(d){return q?true:calDay?d===calDay:d.slice(0,7)===key},all=S.tx.filter(function(t){return inM(t.date)});
+  var key=ym(),inM=function(d){return q?true:calDay?d===calDay:d.slice(0,7)===key},all=S.tx.filter(function(t){return inM(t.date)&&(q||calDay||t.date<=iso(new Date()))});
   S.goals.forEach(function(g){g.ops.forEach(function(o){if(o.accountId&&inM(o.date))all.push({type:'save',g:g,o:o,date:o.date,ts:o.ts||0})})});
   S.debts.forEach(function(d){d.ops.forEach(function(o){if(o.accountId&&inM(o.date))all.push({type:'debt',d:d,o:o,date:o.date,ts:o.ts||0})})});
   var l=all.filter(function(t){return !q||(txTitle(t)+' '+txSub(t)).toLowerCase().indexOf(q)>=0});
@@ -1119,7 +1142,7 @@ function breakdown(title,type,l,tot){
 
 /* ---------- piggy bank: gamified savings goals ---------- */
 function goal(id){return S.goals.find(function(g){return g.id===id})}
-function gSaved(g){var s=0;g.ops.forEach(function(o){s+=o.amount});return r2(s)}
+function gSaved(g){var s=0,d=today();g.ops.forEach(function(o){if(o.date<=d)s+=o.amount});return r2(s)}
 function gPct(g){return g.target>0?Math.max(0,Math.min(1,gSaved(g)/g.target)):0}
 function gDone(g){return g.target>0&&gSaved(g)>=g.target}
 function dm(d){return d.split('-').reverse().join('.')}
@@ -1249,10 +1272,13 @@ function vJar(){
     (st.streak?'<span style="white-space:nowrap;font-weight:600">🔥 '+st.streak+' нед.</span>':'')+'</div>'+
     '<div class="ach" onclick="openAch()">'+ACH.map(function(x){return '<span class="'+(st.ach[x[0]]?'on':'')+'">'+x[1]+'</span>'}).join('')+'<span class="mut" style="font-size:12.5px;filter:none;opacity:1;margin-left:auto">'+st.got+'/'+ACH.length+' ›</span></div></div>';
   if(!gs.length)return h+'<div class="empty">'+(J3.ok?'<img style="width:190px;height:170px" src="'+J3.snap({style:'jar',mat:'glass',color:'#1fbf9f',bg:'photo',n:Math.round(J3.cap('jar')*.4),dist:7.4},380,340)+'">':jarArt('jar','#1fbf9f','',20,96))+'<div style="margin:12px 0 16px">Копилок пока нет. Создайте первую — на отпуск, технику или подушку безопасности — и наполняйте её монетами.</div><button class="btn" onclick="editGoal()">+ Новая копилка</button></div>';
-  h+='<div class="goals'+(tiles?' tiles':'')+'">'+gs.map(function(g){
+  var act=gs.filter(function(g){return !gDone(g)}),fin=gs.filter(function(g){return gDone(g)});
+  gs=act.concat(fin);
+  h+='<div class="goals'+(tiles?' tiles':'')+'">'+gs.map(function(g,i){
     var sv=gSaved(g),p=gPct(g),done=gDone(g);
     var sub=done?'Цель достигнута 🎉':(g.target>0?'Осталось '+fmt(g.target-sv,g.currency):'Без цели')+(g.deadline?' · до '+dm(g.deadline):'');
-    return '<div class="goal" style="--c:'+g.color+'" onclick="openGoal(\''+g.id+'\')">'+(tiles?gScene(g,'',360,264,7.6):gScene(g,'',240,240,7.2))+
+    var sep=(act.length&&fin.length&&i===act.length)?'<div class="gsep">Достигнуто</div>':'';
+    return sep+'<div class="goal'+(done?' fin':'')+'" style="--c:'+g.color+'" onclick="openGoal(\''+g.id+'\')">'+(tiles?gScene(g,'',360,264,7.6):gScene(g,'',240,240,7.2))+
       '<div class="gbody"><div class="gn">'+esc(g.name)+(g.target>0&&!tiles?'<span class="gp">'+Math.round(p*100)+'%</span>':'')+'</div><div class="ga"><b>'+fmt(sv,g.currency)+'</b>'+(g.target>0?' из '+fmt(g.target,g.currency):'')+'</div>'+(g.target>0?gBar(g):'')+'<small>'+sub+'</small></div></div>'}).join('')+'</div>';
   return h;
 }
@@ -1503,6 +1529,10 @@ function vForecast(){
   var t=new Date();if(cur.y!==t.getFullYear()||cur.m!==t.getMonth())return '';
   var last=new Date(cur.y,cur.m+1,0),left=last.getDate()-t.getDate()+1,td=today(),inc=0,exp=0,bal=0;
   upcoming(iso(last)).forEach(function(x){if(x.r.type==='transfer'||!inScope(x.r))return;var v=conv(x.r.amount,curOf(x.r.accountId),td);if(x.r.type==='income')inc+=v;else exp+=v});
+  var end=iso(last);
+  S.tx.forEach(function(t){if(t.date>td&&t.date<=end&&(t.type==='income'||t.type==='expense')&&inScope(t)){var v=conv(t.amount,curOf(t.accountId),td);if(t.type==='income')inc+=v;else exp+=v}});
+  (S.goals||[]).forEach(function(g){g.ops.forEach(function(o){if(o.accountId&&o.date>td&&o.date<=end&&inScope(o))exp+=conv(o.accAmount||0,curOf(o.accountId),td)})});
+  (S.debts||[]).forEach(function(d){d.ops.forEach(function(o){if(o.accountId&&o.date>td&&o.date<=end&&inScope(o)){var v=conv(o.accAmount||0,curOf(o.accountId),td);if(v>0)inc+=v;else exp-=v}})});
   S.accounts.forEach(function(a){if(!S.sel.length||S.sel.indexOf(a.id)>=0)bal+=conv(balance(a.id),a.currency,td)});
   var free=r2(bal+inc-exp),row=function(l,v,c){return '<div style="display:flex;justify-content:space-between;padding:3px 0"><span class="mut">'+l+'</span><span class="'+(c||'')+'">'+v+'</span></div>'};
   return '<div class="card"><div style="font-weight:600;margin-bottom:6px">До конца месяца</div>'+row('Сейчас на счетах',fmt(bal))+(exp?row('Запланированные расходы','−'+fmt(exp),'exp'):'')+(inc?row('Запланированные доходы','+'+fmt(inc),'inc'):'')+
@@ -1855,7 +1885,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.5',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.6',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
