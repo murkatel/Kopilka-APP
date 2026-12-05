@@ -98,8 +98,9 @@ nav button.on i{filter:none;opacity:1}
 .row.acc .accrule{width:1px;align-self:stretch;margin:2px 2px 2px 0;background:var(--line);flex:none}
 .row.acc .accbtn{width:36px;height:36px;background:var(--chip);flex:none}
 .row.acc .accbtn.danger{color:var(--exp)}
-.row.due-month{background:#fff1e8;border-radius:10px;margin:2px -8px;padding-left:10px;padding-right:10px}
-[data-theme=dark] .row.due-month{background:#3a2418}
+.row.due-month{position:relative;border-radius:10px;margin:2px -8px;padding-left:12px;padding-right:10px;background:linear-gradient(90deg,rgba(255,169,77,.22),rgba(255,169,77,0) 70%)}
+.row.due-month::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:#ffa94d}
+.row.due-month .dt{color:#ffa94d;font-weight:600}
 .row:active{opacity:.6}
 .day{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin:14px 4px 6px;font-weight:600}
 .bar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin-top:5px}
@@ -1429,7 +1430,7 @@ function vRulesCard(){
   if(!S.rules.length)return h+'<button class="btn ghost" style="margin-bottom:10px" onclick="openRules()">🔁 Регулярные операции и напоминания</button>';
   var d=new Date();d.setDate(d.getDate()+45);var up=upcoming(iso(d)).slice(0,3);
   h+='<div class="card" style="padding:6px 12px"><div class="mut" style="font-size:12.5px;margin:0;padding:4px 0;display:flex;justify-content:space-between" onclick="openRules()"><span>Ближайшие регулярные</span><span>все ›</span></div>';
-  up.forEach(function(x){h+='<div class="row'+(x.date.slice(0,7)===today().slice(0,7)?' due-month':'')+'" style="padding-top:6px;padding-bottom:6px" onclick="openPay(\''+x.r.id+'\')">'+circ(ruleIcon(x.r),'sm')+'<div class="t"><div>'+esc(ruleTitle(x.r))+'</div><small>'+dm(x.date)+(x.r.auto?' · авто':' · спросит')+'</small></div><div class="a">'+ruleAmt(x.r)+'</div></div>'});
+  up.forEach(function(x){h+='<div class="row'+(x.date.slice(0,7)===today().slice(0,7)?' due-month':'')+'" style="padding-top:6px;padding-bottom:6px" onclick="openPay(\''+x.r.id+'\')">'+circ(ruleIcon(x.r),'sm')+'<div class="t"><div>'+esc(ruleTitle(x.r))+'</div><small>'+(x.date.slice(0,7)===today().slice(0,7)?'<span class="dt">'+dm(x.date)+'</span>':dm(x.date))+(x.r.auto?' · авто':' · спросит')+'</small></div><div class="a">'+ruleAmt(x.r)+'</div></div>'});
   if(!up.length)h+='<div class="mut" style="padding:6px 2px;font-size:13px">В ближайшие полтора месяца ничего не запланировано</div>';
   return h+'</div>';
 }
@@ -1551,7 +1552,8 @@ function vCalendar(){
   monthTx().forEach(function(t){if(t.type==='transfer')return;var o=sum[t.date]||(sum[t.date]={i:0,e:0});if(t.type==='income')o.i+=tconv(t);else o.e+=tconv(t)});
   var h='<div class="card cal"><div class="calh">'+['пн','вт','ср','чт','пт','сб','вс'].map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="calg">';
   for(var k=0;k<off;k++)h+='<span></span>';
-  for(var d=1;d<=days;d++){var ds=key+'-'+('0'+d).slice(-2),o=sum[ds];
+  var upCnt=monthTx().filter(function(t){return t.date>td&&t.type!=='transfer'}).length;
+  for(var d=1;d<=days;d++){var ds=key+'-'+('0'+d).slice(-2),o=(ds>td&&upCnt<2)?null:sum[ds];
     h+='<button class="'+(ds===calDay?'on':'')+(ds===td?' td':'')+'" onclick="calPick(\''+ds+'\')"><b>'+d+'</b>'+(o&&o.e?'<i class="exp">'+kfmt(o.e)+'</i>':'')+(o&&o.i?'<i class="inc">'+kfmt(o.i)+'</i>':'')+'</button>'}
   return h+'</div></div>';
 }
@@ -1885,7 +1887,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.6',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.6.1',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
