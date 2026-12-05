@@ -1055,11 +1055,12 @@ function accMenu(id){var a=acc(id);
 function vPlanned(){
   var td=today(),l=S.tx.filter(function(t){return t.date>td}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)});
   if(!l.length||query)return '';
+  var cnt=l.filter(function(t){return t.type!=='transfer'}).length;
   var net=0,days=[];
   l.forEach(function(t){if(t.type!=='transfer')net+=t.type==='income'?tconv(t):-tconv(t);if(days.indexOf(t.date)<0)days.push(t.date)});
   var h='<div class="card" style="padding:6px 12px"><div class="mut" style="font-size:12.5px;margin:0;padding:4px 0;display:flex;justify-content:space-between"><span>Предстоящие · '+l.length+'</span><span>'+(net>0?'+':'')+fmt(net)+'</span></div>';
   h+='<div class="dchips">'+days.slice(0,6).map(function(d,i){var s=0;l.forEach(function(x){if(x.date===d&&x.type!=='transfer')s+=x.type==='income'?tconv(x):-tconv(x)});
-    return '<div class="dchip'+(i===0?' on':'')+'">'+dm(d)+'<small>'+(s?(s>0?'+':'')+fmt(s):'—')+'</small></div>'}).join('')+'</div>';
+    return '<div class="dchip'+(i===0?' on':'')+'">'+dm(d)+(cnt>=2?'<small>'+(s?(s>0?'+':'')+fmt(s):'—')+'</small>':'')+'</div>'}).join('')+'</div>';
   l.slice(0,5).forEach(function(t){var c=t.type==='transfer'?{icon:'⇄',color:'var(--chip)'}:(cat(t.categoryId)||{icon:'❔',color:'var(--chip)'}),cls=t.type==='income'?'inc':t.type==='expense'?'':'mut',sg=t.type==='income'?'+':t.type==='expense'?'−':'';
     h+='<div class="row" onclick="editTx(\''+t.id+'\')">'+circ(c,'sm')+'<div class="t"><div>'+esc(txTitle(t))+'</div><small>'+dm(t.date)+' · '+esc((acc(t.accountId)||{}).name||'—')+'</small></div><div class="a '+cls+'">'+sg+fmt(t.amount,curOf(t.accountId))+'</div></div>'});
   if(l.length>5)h+='<div class="mut" style="font-size:12.5px;padding:6px 2px">и ещё '+(l.length-5)+'</div>';
@@ -1552,8 +1553,7 @@ function vCalendar(){
   monthTx().forEach(function(t){if(t.type==='transfer')return;var o=sum[t.date]||(sum[t.date]={i:0,e:0});if(t.type==='income')o.i+=tconv(t);else o.e+=tconv(t)});
   var h='<div class="card cal"><div class="calh">'+['пн','вт','ср','чт','пт','сб','вс'].map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="calg">';
   for(var k=0;k<off;k++)h+='<span></span>';
-  var upCnt=monthTx().filter(function(t){return t.date>td&&t.type!=='transfer'}).length;
-  for(var d=1;d<=days;d++){var ds=key+'-'+('0'+d).slice(-2),o=(ds>td&&upCnt<2)?null:sum[ds];
+  for(var d=1;d<=days;d++){var ds=key+'-'+('0'+d).slice(-2),o=sum[ds];
     h+='<button class="'+(ds===calDay?'on':'')+(ds===td?' td':'')+'" onclick="calPick(\''+ds+'\')"><b>'+d+'</b>'+(o&&o.e?'<i class="exp">'+kfmt(o.e)+'</i>':'')+(o&&o.i?'<i class="inc">'+kfmt(o.i)+'</i>':'')+'</button>'}
   return h+'</div></div>';
 }
@@ -1887,7 +1887,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.6.1',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.6.2',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
