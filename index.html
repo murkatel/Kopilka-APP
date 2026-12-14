@@ -912,7 +912,7 @@ function qReorder(st,t){
 }
 document.addEventListener('pointerdown',function(e){
   var b=e.target.closest?e.target.closest('.qs button[data-id]'):null;
-  if(!b||DR||Qd||e.button>0)return;
+  if(!b||!b.closest('#hf')||DR||Qd||e.button>0)return;
   var row=b.parentNode;if(row.children.length<2)return;
   var tiles=[].map.call(row.children,function(el,i){return {el:el,dom:i,slot:i,x:0,y:0,vx:0,vy:0,s:1,held:false,moved:false,dx:0,dy:0,sx:e.clientX,sy:e.clientY}});
   var me=tiles.filter(function(t){return t.el===b})[0];
@@ -1941,7 +1941,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.7.3',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.7.4',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
