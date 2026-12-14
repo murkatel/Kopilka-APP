@@ -1046,7 +1046,7 @@ function dFinish(d){
 (function(){
   var m=document.getElementById('main'),SW=null;
   m.addEventListener('touchstart',function(e){
-    SW=(e.touches.length===1&&tab!=='acc'&&tab!=='jar'&&!navT)?{x:e.touches[0].clientX,y:e.touches[0].clientY,on:false,dx:0,t:Date.now(),el:null}:null},{passive:true});
+    SW=(e.touches.length===1&&tab!=='acc'&&tab!=='jar'&&!navT&&!Qd&&!(e.target.closest&&e.target.closest('.qs')))?{x:e.touches[0].clientX,y:e.touches[0].clientY,on:false,dx:0,t:Date.now(),el:null}:null},{passive:true});
   m.addEventListener('touchmove',function(e){
     if(!SW)return;
     if(DR){if(DR.on)SW=null;return}
@@ -1939,7 +1939,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.7.0',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.7.1',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
