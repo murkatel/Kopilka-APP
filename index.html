@@ -1148,7 +1148,7 @@ function gSaved(g){var s=0,d=today();g.ops.forEach(function(o){if(o.date<=d)s+=o
 function gPct(g){return g.target>0?Math.max(0,Math.min(1,gSaved(g)/g.target)):0}
 function gDone(g){return g.target>0&&gSaved(g)>=g.target}
 function dm(d){return d.split('-').reverse().join('.')}
-function num(v){var n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?r2(n):0}
+function num(v){var s=String(v).replace(/\s/g,'').replace(/,/g,'.');var n=/[+\u2212\u00d7\u00f7]/.test(s)?calc(s):parseFloat(s);return isFinite(n)?r2(n):0}
 function rnd(i){var x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)}
 function inRR(x,y,x0,y0,w,h,r,m){var cx=Math.max(x0+r,Math.min(x0+w-r,x)),cy=Math.max(y0+r,Math.min(y0+h-r,y));return Math.hypot(x-cx,y-cy)<=r-m}
 // формы банок: back — стекло за монетами, front — контур, блики и крышка поверх монет, inside — где могут лежать монеты
@@ -1315,7 +1315,7 @@ function goalOp(id,dir){var g=goal(id),last=null;g.ops.forEach(function(o){if(o.
 function drawGoalOp(){
   var g=goal(G.gid);
   var h='<div class="sh"><button class="ib" onclick="openGoal(\''+g.id+'\')">‹</button><span class="ttl">'+(G.dir>0?'Пополнить':'Снять')+' · '+esc(g.name)+'</span><span style="width:42px"></span></div>';
-  h+='<div class="lbl">Сумма, '+sym(g.currency)+'</div><input id="gamt" inputmode="decimal" placeholder="0" style="font-size:22px;font-weight:700" value="'+esc(G.amt)+'" oninput="G.amt=this.value;gHint()">';
+  padSet(G,'amt',g.currency,drawGoalOp);h+='<div class="lbl">Сумма, '+sym(g.currency)+'</div>'+padDisp(G,'amt',g.currency,'gamt','','','var(--text)')+padKeysHtml();
   h+='<div class="lbl">'+(G.dir>0?'Откуда деньги':'Куда вернуть')+'</div><div class="chips"><button class="chip'+(!G.accountId?' on':'')+'" onclick="gAcc(\'\')">🚫 Без счёта</button>'+
     S.accounts.map(function(a){return chip(a,a.id===G.accountId,'gAcc')}).join('')+'</div><div class="mut" id="ghint" style="font-size:13px;min-height:19px;margin:2px 4px"></div>';
   h+='<div class="two"><input type="date" value="'+G.date+'" onchange="if(this.value){G.date=this.value;gHint()}"><input placeholder="Заметка" maxlength="60" value="'+esc(G.note)+'" oninput="G.note=this.value"></div>';
@@ -1352,7 +1352,7 @@ function drawGoalEd(){
   h+='<div class="scene ed" style="--c:'+E.color+';background:'+bgCss(E)+'">'+(J3.ok?'<img class="j3i" src="'+J3.snap({style:E.style,lid:E.lid,color:E.color,bg:E.bg,n:Math.round(J3.cap(E.style)*.55),dist:7.2},720,330)+'">':jarArt(E.style,E.color,'',Math.round(jarPts(E.style).length*.6),96,null,false,E.lid))+
     (E.icon?'<i class="sb">'+ico(E.icon)+'</i>':'')+'</div>';
   h+='<div class="lbl">Название</div><input maxlength="28" placeholder="Например, Отпуск" value="'+esc(E.name)+'" oninput="E.name=this.value">';
-  h+='<div class="lbl">Цель и валюта</div><div class="two" style="margin:0"><input inputmode="decimal" placeholder="Сумма цели (необязательно)" value="'+esc(E.num)+'" oninput="E.num=this.value">'+curBtn(E.cur,'pickCur(E.cur,function(c){E.cur=c;drawGoalEd()},drawGoalEd)',1)+'</div>';
+  padSet(E,'num',E.cur,drawGoalEd);h+='<div class="lbl">Цель и валюта</div>'+curBtn(E.cur,'pickCur(E.cur,function(c){E.cur=c;drawGoalEd()},drawGoalEd)')+padDisp(E,'num',E.cur,'gnum','','','var(--text)')+padKeysHtml();
   h+='<div class="lbl">Срок (необязательно)</div><div class="two" style="margin:0"><input type="date" style="flex:1" value="'+E.deadline+'" onchange="E.deadline=this.value"><button class="btn ghost" style="margin:0;width:auto;padding:0 16px" onclick="E.deadline=\'\';drawEd()">Сбросить</button></div>';
   h+='<div class="lbl">Форма копилки</div><div class="jpick">'+Object.keys(JARS).map(function(k){return '<button class="'+(E.style===k?'on':'')+'" onclick="E.style=\''+k+'\';drawEd()">'+jarArt(k,E.color,'',Math.round(jarPts(k).length*.55),44)+'<span>'+JARS[k].n+'</span></button>'}).join('')+'</div>';
   if(E.style!=='bowl')h+='<div class="lbl">Цвет колпачка</div><div class="pick col"><button class="'+(!E.lid?'on':'')+'" style="background:'+E.color+';font-size:11px;color:#fff;font-weight:700" onclick="E.lid=\'\';drawEd()">авто</button>'+
@@ -1499,7 +1499,7 @@ function drawRule(){
   var tr=RU.type==='transfer',keep=sheetOpen()&&document.getElementById('ramt')?document.getElementById('sheet').scrollTop:0;
   var h='<div class="sh"><button class="ib" onclick="openRules()">‹</button><span class="ttl">'+(RU.id?'Регулярная операция':'Новая регулярная')+'</span><span style="width:42px"></span></div>';
   h+='<div class="seg">'+['expense','income','transfer'].map(function(t){return '<button class="'+(RU.type===t?'on':'')+'" onclick="RU.type=\''+t+'\';fixRule();drawRule()">'+{expense:'Расход',income:'Доход',transfer:'Перевод'}[t]+'</button>'}).join('')+'</div>';
-  h+='<div class="lbl">Сумма, '+sym(curOf(RU.accountId))+'</div><input id="ramt" inputmode="decimal" placeholder="0" style="font-size:20px;font-weight:700" value="'+esc(RU.amt)+'" oninput="RU.amt=this.value">';
+  padSet(RU,'amt',curOf(RU.accountId),drawRule);h+='<div class="lbl">Сумма, '+sym(curOf(RU.accountId))+'</div>'+padDisp(RU,'amt',curOf(RU.accountId),'ramt','','','var(--text)')+padKeysHtml();
   h+='<div class="lbl">'+(RU.type==='income'?'На счёт':'Со счёта')+'</div><div class="chips">'+S.accounts.map(function(a){return chip(a,a.id===RU.accountId,'ruAcc')}).join('')+'</div>';
   if(tr)h+='<div class="lbl">На счёт</div><div class="chips">'+S.accounts.filter(function(a){return a.id!==RU.accountId}).map(function(a){return chip(a,a.id===RU.toAccountId,'ruTo')}).join('')+'</div>';
   else h+='<div class="lbl">Категория</div><div class="chips">'+S.categories.filter(function(c){return c.type===RU.type}).map(function(c){return chip(c,c.id===RU.categoryId,'ruCat')}).join('')+'</div>';
@@ -1635,8 +1635,7 @@ function drawDebt(){
   if(!isOp&&!D.edit)h+='<div class="seg"><button class="'+(lent?'on':'')+'" onclick="D.dir=\'lent\';drawDebt()">Мне должны</button><button class="'+(!lent?'on':'')+'" onclick="D.dir=\'owed\';drawDebt()">Я должен</button></div>';
   if(!isOp)h+='<div class="lbl">'+(lent?'Кто должен':'Кому должен')+'</div><input maxlength="28" placeholder="Имя" value="'+esc(D.name)+'" oninput="D.name=this.value">';
   if(!D.edit){
-    h+='<div class="lbl">Сумма'+(isOp?', '+sym(D.cur):' и валюта')+'</div><div class="two" style="margin:0"><input id="damt" inputmode="decimal" placeholder="0" style="font-size:20px;font-weight:700" value="'+esc(D.amt)+'" oninput="D.amt=this.value">'+
-      (isOp?'':curBtn(D.cur,'pickCur(D.cur,function(c){D.cur=c;drawDebt()},drawDebt)',1))+'</div>';
+    padSet(D,'amt',D.cur,drawDebt);h+='<div class="lbl">Сумма'+(isOp?', '+sym(D.cur):' и валюта')+'</div>'+(isOp?'':curBtn(D.cur,'pickCur(D.cur,function(c){D.cur=c;drawDebt()},drawDebt)'))+padDisp(D,'amt',D.cur,'damt','','','var(--text)')+padKeysHtml();
     h+='<div class="lbl">'+(inflow?'На какой счёт пришли деньги':'С какого счёта ушли деньги')+'</div><div class="chips"><button class="chip'+(!D.accountId?' on':'')+'" onclick="dAcc(\'\')">🚫 Без счёта</button>'+S.accounts.map(function(a){return chip(a,a.id===D.accountId,'dAcc')}).join('')+'</div>';
     h+='<div class="lbl">Дата</div><input type="date" value="'+D.date+'" onchange="if(this.value)D.date=this.value">'}
   if(!isOp){h+='<div class="lbl">Вернуть до (необязательно)</div><input type="date" value="'+D.due+'" onchange="D.due=this.value">';
@@ -1708,15 +1707,18 @@ function drawTx(){
   h+='<div class="lbl">'+(F.type==='income'?'На счёт':'Со счёта')+'</div><div class="chips">'+S.accounts.map(function(a){return chip(a,a.id===F.accountId,'fAcc')}).join('')+'</div>';
   if(tr)h+='<div class="lbl">На счёт</div><div class="chips">'+S.accounts.filter(function(a){return a.id!==F.accountId}).map(function(a){return chip(a,a.id===F.toAccountId,'fTo')}).join('')+'</div>';
   else h+='<div class="lbl">Категория</div><div class="chips">'+S.categories.filter(function(c){return c.type===F.type}).map(function(c){return chip(c,c.id===F.categoryId,'fCat')}).join('')+'</div>';
-  h+='<div class="amt"><div class="e" id="fe"></div><div class="r" id="fr"></div></div>';
-  if(tr&&F.toAccountId&&curOf(F.accountId)!==curOf(F.toAccountId))h+='<div class="lbl" style="margin-top:2px">Зачислится на счёт, '+sym(curOf(F.toAccountId))+'</div><input id="fta" inputmode="decimal" placeholder="Пересчитается по курсу автоматически" value="'+esc(F.toAmt)+'" oninput="F.toAmt=this.value">';
+  var cc=curOf(F.accountId),needTo=tr&&F.toAccountId&&cc!==curOf(F.toAccountId),tc=needTo?curOf(F.toAccountId):null,fcol=F.type==='income'?'var(--inc)':F.type==='expense'?'var(--exp)':'var(--text)';
+  if(!needTo)F.pad='expr';
+  padSet(F,F.pad==='toAmt'?'toAmt':'expr',F.pad==='toAmt'?tc:cc,drawTx);
+  h+=padDisp(F,'expr',cc,'fe',/[+\u2212\u00d7\u00f7]/.test(F.expr)?'= '+fmt(calc(F.expr),cc):'','fPad(\'expr\')',fcol);
+  if(needTo){var was=fxMiss;fxMiss=false;var v=conv(calc(F.expr),cc,F.date,tc),bad=fxMiss;fxMiss=was;h+='<div class="lbl" style="margin-top:2px">Зачислится на счёт, '+sym(tc)+'</div>'+padDisp(F,'toAmt',tc,'fta',bad||!v?'Введите сумму зачисления':'≈ '+fmt(v,tc)+' по курсу','fPad(\'toAmt\')','var(--text)')}
   h+='<div class="two"><input type="date" value="'+F.date+'" onchange="if(this.value)F.date=this.value"><input placeholder="Заметка" maxlength="80" value="'+esc(F.note)+'" oninput="F.note=this.value"></div>';
   var tg=F.tags.concat(allTags().filter(function(g){return F.tags.indexOf(g)<0}).slice(0,10));
   h+='<div class="chips" style="margin:-4px 0 8px">'+tg.map(function(g,n){return '<button class="chip'+(F.tags.indexOf(g)>=0?' on':'')+'" style="padding:5px 10px;font-size:13px" onclick="tagToggle(tg_['+n+'])">#'+esc(g)+'</button>'}).join('')+
     '<input placeholder="# метка" maxlength="20" style="flex:0 0 104px;padding:5px 10px;font-size:13px;border-radius:20px" onchange="tagAdd(this.value)"></div>';tg_=tg;
-  h+='<div class="keys">'+['7','8','9','÷','4','5','6','×','1','2','3','−','.','0','⌫','+'].map(function(k){return '<button class="'+(/\d|\./.test(k)?'':'op')+'" onclick="key(\''+k+'\')">'+(k==='.'?',':k)+'</button>'}).join('')+'</div>';
+  h+=padKeysHtml();
   h+='<button class="btn" onclick="saveTx()">'+(F.id?'Сохранить':'Добавить')+'</button><button class="btn ghost" onclick="ruleFromTx()">🔁 Сделать регулярной</button>';
-  sheet(h);updAmt();
+  sheet(h);
   [].forEach.call(document.querySelectorAll('#sheet .chip.on'),function(c){c.scrollIntoView({block:'nearest',inline:'center'})});
 }
 function fType(t){F.type=t;fixForm();drawTx()}
@@ -1732,23 +1734,21 @@ function calc(expr){
     if(op==='×')a[a.length-1]*=n;else if(op==='÷')a[a.length-1]=n?a[a.length-1]/n:0;else a.push(op==='−'?-n:n)}
   var s=a.reduce(function(x,y){return x+y},0);return isFinite(s)?r2(s):0;
 }
-function key(k){
-  var e=F.expr,lastNum=(e.match(/[\d.]*$/)||[''])[0],isOp=/[+−×÷]/.test(k);
-  if(k==='⌫')e=e.slice(0,-1);
-  else if(isOp){if(!e)return;e=e.replace(/\.$/,'');if(/[+−×÷]$/.test(e))e=e.slice(0,-1);e+=k}
+var PAD=null;
+function padSet(o,f,cur,redraw){o[f]=o[f]==null?'':String(o[f]).replace(/,/g,'.');PAD={o:o,f:f,cur:cur,redraw:redraw}}
+function padKey(k){
+  if(!PAD)return;
+  var o=PAD.o,f=PAD.f,e=o[f],lastNum=(e.match(/[\d.]*$/)||[''])[0],isOp=/[+\u2212\u00d7\u00f7]/.test(k);
+  if(k==='\u232b')e=e.slice(0,-1);
+  else if(isOp){if(!e)return;e=e.replace(/\.$/,'');if(/[+\u2212\u00d7\u00f7]$/.test(e))e=e.slice(0,-1);e+=k}
   else if(k==='.'){if(lastNum.indexOf('.')>=0)return;e+=lastNum?'.':'0.'}
-  else{var p=lastNum.indexOf('.');if(p>=0&&lastNum.length-p>dec(curOf(F.accountId)))return;if(lastNum.replace('.','').length>=14)return;if(lastNum==='0')e=e.slice(0,-1);e+=k}
-  if(e.length>40)return;F.expr=e;updAmt();
+  else{var p=lastNum.indexOf('.');if(p>=0&&lastNum.length-p>dec(PAD.cur))return;if(lastNum.replace('.','').length>=14)return;if(lastNum==='0')e=e.slice(0,-1);e+=k}
+  if(e.length>40)return;o[f]=e;PAD.redraw();
 }
-function updAmt(){
-  var e=F.expr,has=/[+−×÷]/.test(e),cc=curOf(F.accountId);
-  var el=document.getElementById('fe');
-  el.textContent=(e?e.replace(/\./g,',').replace(/([+−×÷])/g,' $1 '):'0')+(has?'':' '+sym(cc));
-  el.style.color=e?(F.type==='income'?'var(--inc)':F.type==='expense'?'var(--exp)':'var(--text)'):'var(--mut)';
-  document.getElementById('fr').textContent=has?'= '+fmt(calc(e),cc):'';
-  var fa=document.getElementById('fta');if(fa){var was=fxMiss;fxMiss=false;var tc=curOf(F.toAccountId),v=conv(calc(e),cc,F.date,tc);
-    fa.placeholder=fxMiss||!v?'Введите сумму зачисления':'≈ '+fmt(v,tc)+' по курсу — или введите свою';fxMiss=was}
-}
+function padKeysHtml(){return '<div class="keys">'+['7','8','9','\u00f7','4','5','6','\u00d7','1','2','3','\u2212','.','0','\u232b','+'].map(function(k){return '<button class="'+(/\d|\./.test(k)?'':'op')+'" onclick="padKey(\''+k+'\')">'+(k==='.'?',':k)+'</button>'}).join('')+'</div>'}
+function padDisp(o,f,cur,id,hint,tap,col){var e=o[f]||'',on=PAD&&PAD.o===o&&PAD.f===f,has=/[+\u2212\u00d7\u00f7]/.test(e);
+  return '<div class="amt" id="'+id+'"'+(tap?' onclick="'+tap+'"':'')+'><div class="e" style="color:'+(e?(col||'var(--text)'):'var(--mut)')+(on||!tap?'':';opacity:.6')+'">'+(e?e.replace(/\./g,',').replace(/([+\u2212\u00d7\u00f7])/g,' $1 '):'0')+(has?'':' '+sym(cur))+'</div><div class="r">'+(hint||'')+'</div></div>'}
+function fPad(f){F.pad=f;drawTx()}
 function saveTx(){
   var amt=calc(F.expr);
   if(!(amt>0)){toast('Введите сумму больше нуля');return}
@@ -1757,7 +1757,7 @@ function saveTx(){
   else if(!F.categoryId){toast('Сначала создайте категорию');return}
   var t={id:F.id||uid(),type:F.type,amount:amt,accountId:F.accountId,date:F.date,note:F.note.trim(),ts:Date.now()};
   if(F.type==='transfer'){t.toAccountId=F.toAccountId;
-    if(curOf(F.accountId)!==curOf(F.toAccountId)){var ta=r2(parseFloat(String(F.toAmt).replace(/\s/g,'').replace(',','.')));
+    if(curOf(F.accountId)!==curOf(F.toAccountId)){var ta=num(F.toAmt);
       if(!(ta>0)){var was=fxMiss;fxMiss=false;ta=rc(conv(amt,curOf(F.accountId),F.date,curOf(F.toAccountId)),curOf(F.toAccountId));var bad=fxMiss;fxMiss=was;
         if(bad||!(ta>0)){toast('Курс не загружен — укажите, сколько зачислится в '+sym(curOf(F.toAccountId)));return}}
       t.toAmount=ta}}
@@ -1793,8 +1793,9 @@ function drawEd(){
   if(isC&&!E.id)h+='<div class="lbl">Тип</div><div class="seg"><button class="'+(E.type==='expense'?'on':'')+'" onclick="E.type=\'expense\';drawEd()">Расход</button><button class="'+(E.type==='income'?'on':'')+'" onclick="E.type=\'income\';drawEd()">Доход</button></div>';
   h+=pickers();
   if(!isC)h+='<div class="lbl">Валюта счёта</div>'+curBtn(E.cur,'pickCur(E.cur,function(c){E.cur=c;drawEd()},drawEd)');
-  if(!isC)h+='<div class="lbl">Начальный остаток</div><input inputmode="decimal" placeholder="0" value="'+esc(E.num)+'" oninput="E.num=this.value">';
-  else if(E.type==='expense')h+='<div class="lbl">Бюджет на месяц (необязательно)</div><input inputmode="decimal" placeholder="Без лимита" value="'+esc(E.num)+'" oninput="E.num=this.value">'+
+  padSet(E,'num',isC?main():E.cur,drawEd);
+  if(!isC)h+='<div class="lbl">Начальный остаток</div>'+padDisp(E,'num',E.cur,'anum','','','var(--text)')+padKeysHtml();
+  else if(E.type==='expense')h+='<div class="lbl">Бюджет на месяц (необязательно)</div>'+padDisp(E,'num',main(),'bnum','','','var(--text)')+padKeysHtml()+
     '<div class="lbl">Неизрасходованный остаток бюджета</div><div class="seg"><button class="'+(!E.roll?'on':'')+'" onclick="E.roll=false;drawEd()">Сгорает</button><button class="'+(E.roll?'on':'')+'" onclick="E.roll=true;drawEd()">Переносится</button></div>';
   h+='<div style="height:14px"></div><button class="btn" onclick="saveEd()">Сохранить</button>';
   if(E.id&&isC)h+='<button class="btn ghost" style="margin-top:8px" onclick="tplToggle(\''+E.id+'\')">'+(tplOfCat(E.id)?'★ Убрать из шаблонов':'⭐ В шаблоны')+'</button>';
@@ -1887,7 +1888,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.6.4',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.6.5',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
