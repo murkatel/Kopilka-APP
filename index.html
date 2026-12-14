@@ -882,21 +882,20 @@ function vQuick(){
   return '<div class="qs">'+S.quick.map(function(id){var a=acc(id);
     return '<button class="'+(S.sel.indexOf(id)>=0?'on':'')+'" data-id="'+id+'" style="--c:'+a.color+'" onclick="pickQuick(\''+id+'\')"><span class="qn">'+ico(a.icon)+' '+esc(a.name)+'</span><span class="qb">'+fmt(balance(id),a.currency)+'</span></button>'}).join('')+'</div>';
 }
-/* ---------- перетаскивание быстрых счетов: пружинный перенос, как в макете A ---------- */
-var QC={lift:-8,scale:1.06,k:260,c:24,rk:300,rc:36},Qd=null,QRUN=false;
+/* ---------- перетаскивание быстрых счетов: сразу при нажатии поднимается, пружина как у кружков ---------- */
+var QC={lift:-8,scale:1.06,k:420,c:30,rk:420,rc:40},Qd=null,QRUN=false,QT=0;
 function qFrame(){
   var st=Qd; if(!st){QRUN=false;return}
   var now=performance.now(),dt=QT?Math.min(.034,(now-QT)/1000):1/60,busy=!!st.drag;QT=now;
   st.tiles.forEach(function(t){
     var h=t.held,tx=h?t.dx:st.lefts[t.slot]-st.lefts[t.dom],ty=h?t.dy+QC.lift:0,ts=h?QC.scale:1,k=h?QC.k:QC.rk,c=h?QC.c:QC.rc;
-    t.vx+=(k*(tx-t.x)-c*t.vx)*dt;t.vy+=(k*(ty-t.y)-c*t.vy)*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;t.s+=(ts-t.s)*Math.min(1,dt*12);
+    t.vx+=(k*(tx-t.x)-c*t.vx)*dt;t.vy+=(k*(ty-t.y)-c*t.vy)*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;t.s+=(ts-t.s)*Math.min(1,dt*14);
     if(Math.abs(tx-t.x)+Math.abs(ty-t.y)<.3&&Math.abs(t.vx)+Math.abs(t.vy)<1.5&&Math.abs(ts-t.s)<.002){t.x=tx;t.y=ty;t.s=ts;t.vx=t.vy=0}else busy=true;
     t.el.style.transition='none';
     t.el.style.transform=(t.x===0&&t.y===0&&t.s===1)?'':'translate('+t.x.toFixed(2)+'px,'+t.y.toFixed(2)+'px) scale('+t.s.toFixed(4)+')';
   });
   if(busy)requestAnimationFrame(qFrame);else{qFinish();QRUN=false}
 }
-var QT=0;
 function qKick(){if(!QRUN){QRUN=true;QT=0;requestAnimationFrame(qFrame)}}
 function qFinish(){
   var st=Qd;Qd=null;
@@ -915,20 +914,22 @@ document.addEventListener('pointerdown',function(e){
   var b=e.target.closest?e.target.closest('.qs button[data-id]'):null;
   if(!b||DR||Qd||e.button>0)return;
   var row=b.parentNode;if(row.children.length<2)return;
-  var tiles=[].map.call(row.children,function(el,i){return {el:el,dom:i,slot:i,x:0,y:0,vx:0,vy:0,s:1,held:false,dx:0,dy:0,sx:e.clientX,sy:e.clientY}});
+  var tiles=[].map.call(row.children,function(el,i){return {el:el,dom:i,slot:i,x:0,y:0,vx:0,vy:0,s:1,held:false,moved:false,dx:0,dy:0,sx:e.clientX,sy:e.clientY}});
   var me=tiles.filter(function(t){return t.el===b})[0];
-  Qd={row:row,tiles:tiles,order:tiles.slice(),lefts:tiles.map(function(t){return t.el.offsetLeft}),drag:me,pid:e.pointerId};
+  me.held=true;me.el.classList.add('qheld');
+  Qd={row:row,tiles:tiles,order:tiles.slice(),lefts:tiles.map(function(t){return t.el.offsetLeft}),drag:me};
+  qKick();
 });
 document.addEventListener('pointermove',function(e){
   var st=Qd;if(!st||!st.drag)return;
   var t=st.drag,dx=e.clientX-t.sx,dy=e.clientY-t.sy;
-  if(!t.held){if(Math.abs(dx)+Math.abs(dy)<8)return;t.held=true;t.el.classList.add('qheld')}
+  if(!t.moved){if(Math.abs(dx)+Math.abs(dy)<8)return;t.moved=true}
   t.dx=dx;t.dy=dy;qReorder(st,t);qKick();
 });
 function qEnd(){
   var st=Qd;if(!st||!st.drag)return;
-  var t=st.drag;st.drag=null;
-  if(t.held){t.held=false;dragJust=true;setTimeout(function(){dragJust=false},150)}
+  var t=st.drag;st.drag=null;t.held=false;
+  if(t.moved){dragJust=true;setTimeout(function(){dragJust=false},150)}
   qKick();
 }
 document.addEventListener('pointerup',qEnd);
@@ -1940,7 +1941,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.7.2',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.7.3',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
