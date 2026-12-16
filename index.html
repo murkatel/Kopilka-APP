@@ -1754,9 +1754,10 @@ function fixForm(){
 function chip(o,on,fn){return '<button class="chip'+(on?' on':'')+'" style="--c:'+(o.color||'')+'" onclick="'+fn+'(\''+o.id+'\')">'+ico(o.icon)+' '+esc(o.name)+'</button>'}
 function drawTx(){
   var tr=F.type==='transfer';
-  var h='<div class="sh"><button class="ib" onclick="closeSheet()">✕</button><div class="seg" style="flex:1">'+
-    ['expense','income','transfer'].map(function(t){return '<button class="'+(F.type===t?'on':'')+'" onclick="fType(\''+t+'\')">'+{expense:'Расход',income:'Доход',transfer:'Перевод'}[t]+'</button>'}).join('')+
-    '</div>'+(F.id?'<button class="ib" onclick="delTx()">🗑️</button>':'<span style="width:42px"></span>')+'</div>';
+  var tt={expense:'Расход',income:'Доход',transfer:'Перевод'}[F.type];
+  var h='<div class="sh"><button class="ib" onclick="closeSheet()">✕</button><span class="ttl" style="text-align:left;flex:1">'+tt+'</span>'+
+    (!tr&&F.categoryId?'<button class="chip" style="flex:none;padding:6px 12px" onclick="openCatOps(\'' + F.categoryId + '\')">Операции</button>':'')+
+    (F.id?'<button class="ib" onclick="delTx()">🗑️</button>':'<span style="width:42px"></span>')+'</div>';
   h+='<div class="lbl">'+(F.type==='income'?'На счёт':'Со счёта')+'</div><div class="chips">'+S.accounts.map(function(a){return chip(a,a.id===F.accountId,'fAcc')}).join('')+'</div>';
   if(tr)h+='<div class="lbl">На счёт</div><div class="chips">'+S.accounts.filter(function(a){return a.id!==F.accountId}).map(function(a){return chip(a,a.id===F.toAccountId,'fTo')}).join('')+'</div>';
   else h+='<div class="lbl">Категория</div><div class="chips">'+S.categories.filter(function(c){return c.type===F.type}).map(function(c){return chip(c,c.id===F.categoryId,'fCat')}).join('')+'</div>';
@@ -1773,6 +1774,12 @@ function drawTx(){
   h+='<button class="btn" onclick="saveTx()">'+(F.id?'Сохранить':'Добавить')+'</button><button class="btn ghost" onclick="ruleFromTx()">🔁 Сделать регулярной</button>';
   sheet(h);
   [].forEach.call(document.querySelectorAll('#sheet .chip.on'),function(c){c.scrollIntoView({block:'nearest',inline:'center'})});
+}
+function openCatOps(id){
+  var c=cat(id),l=S.tx.filter(function(t){return t.categoryId===id}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)});
+  var h='<div class="sh"><button class="ib" onclick="closeSheet()">✕</button><span class="ttl" style="text-align:left;flex:1">'+esc(c?c.name:'Категория')+'</span><span style="width:42px"></span></div>';
+  h+=l.length?'<div class="card" style="padding:4px 12px">'+l.map(function(t){return txRow(t)}).join('')+'</div>':'<div class="empty">Операций в этой категории пока нет</div>';
+  sheet(h);
 }
 function fType(t){F.type=t;fixForm();drawTx()}
 function fAcc(id){F.accountId=id;fixForm();drawTx()}
@@ -1941,7 +1948,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.7.5',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.7.6',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
