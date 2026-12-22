@@ -1139,7 +1139,7 @@ function txRow(t,noIcon){
   if(t.type==='save')return '<div class="row" onclick="openGoal(\''+t.g.id+'\')">'+circ(t.g,'sm')+'<div class="t"><div>'+esc(txTitle(t))+'</div><small>'+esc(txSub(t))+'</small></div><div class="a mut">'+(t.o.amount>0?'−':'+')+fmt(Math.abs(t.o.accAmount||0),curOf(t.o.accountId))+'</div></div>';
   var c=t.type==='transfer'?{icon:'⇄',color:'var(--chip)'}:(cat(t.categoryId)||{icon:'❔',color:'var(--chip)'});
   var cls=t.type==='income'?'inc':t.type==='expense'?'':'mut',sg=t.type==='income'?'+':t.type==='expense'?'−':'';
-  return '<div class="row" onclick="editTx(\''+t.id+'\')">'+(noIcon?'':circ(c,'sm'))+'<div class="t"><div>'+esc(txTitle(t))+'</div><small>'+esc(txSub(t))+'</small></div><div class="a '+cls+'">'+sg+fmt(t.amount,curOf(t.accountId))+(t.type!=='transfer'&&curOf(t.accountId)!==main()?'<small>≈ '+fmt(tconv(t))+'</small>':'')+'</div>'+'<button type="button" class="ib accbtn" aria-label="Изменить операцию" onclick="event.stopPropagation();editTx(\''+t.id+'\')"><svg viewBox=""0 0 24 24"" width=""16"" height=""16"" aria-hidden=""true""><path d=""M4 16.5V20h3.5L18.8 8.7l-3.5-3.5L4 16.5z"" fill=""none"" stroke=""currentColor"" stroke-width=""1.8"" stroke-linejoin=""round""/><path d=""M13.5 6.9l3.5 3.5"" fill=""none"" stroke=""currentColor"" stroke-width=""1.8""/></svg></button><button type="button" class="ib accbtn danger" aria-label="Удалить операцию" onclick="event.stopPropagation();delTxById(\''+t.id+'\')"><svg viewBox=""0 0 24 24"" width=""16"" height=""16"" aria-hidden=""true""><path d=""M5 7h14M9 7V5h6v2M8 7l.8 12h6.4L16 7"" fill=""none"" stroke=""currentColor"" stroke-width=""1.8"" stroke-linecap=""round"" stroke-linejoin=""round""/></svg></button>'+'</div>';
+  return '<div class="row" onclick="editTx(\''+t.id+'\')">'+(noIcon?'':circ(c,'sm'))+'<div class="t"><div>'+esc(txTitle(t))+'</div><small>'+esc(txSub(t))+'</small></div><div class="a '+cls+'">'+sg+fmt(t.amount,curOf(t.accountId))+(t.type!=='transfer'&&curOf(t.accountId)!==main()?'<small>≈ '+fmt(tconv(t))+'</small>':'')+'</div>'+'<button type="button" class="ib accbtn" aria-label="Изменить операцию" onclick="event.stopPropagation();editTx(\''+t.id+'\')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 16.5V20h3.5L18.8 8.7l-3.5-3.5L4 16.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.9l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><button type="button" class="ib accbtn danger" aria-label="Удалить операцию" onclick="event.stopPropagation();delTxById(\''+t.id+'\')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2M8 7l.8 12h6.4L16 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+'</div>';
 }
 function renderTxList(){
   catOpsId=null;
@@ -1959,7 +1959,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.7.10',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.7.11',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
