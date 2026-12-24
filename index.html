@@ -32,7 +32,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .month span{min-width:128px;text-align:center}
 .month button{width:36px;height:36px;font-size:22px;color:var(--mut)}
 #main{flex:1;overflow-y:auto;padding:4px 14px 10px}
-.hview{min-height:100%;display:flex;flex-direction:column}
+.hm{display:flex;flex-direction:column}
+.hview{flex:1 0 auto;display:flex;flex-direction:column}
 .hwrap{flex:1 0 auto;display:flex;flex-direction:column}
 .hbody{flex:1 0 auto}
 #hf{flex:none}
@@ -832,6 +833,7 @@ function render(anim){
   clearTimeout(navT);navT=0;head();fxMiss=false;
   var m=document.getElementById('main');
   m.innerHTML='<div class="view '+(anim||'')+(tab==='home'?' hview':'')+'">'+(tab==='home'?vHome(anim):tab==='acc'?vAcc():tab==='jar'?vJar():tab==='tx'?vTx():vStat())+'</div>';
+  m.classList.toggle('hm',tab==='home');
   if(tab==='tx')renderTxList();
   fitHome();
   if(fxMiss){fxMiss=false;m.firstChild.insertAdjacentHTML('beforeend','<div class="mut" style="font-size:12.5px;text-align:center;margin-top:12px">Курс валют ещё не загружен — суммы в других валютах показаны без пересчёта.</div>')}
@@ -1963,7 +1965,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.7.12',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.7.13',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
