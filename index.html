@@ -851,11 +851,11 @@ function swap(out,inn,fn,bodyOnly){
   var hb=bodyOnly&&tab==='home'?document.getElementById('hb'):null;
   fn();head(inn);
   var old=hb||document.querySelector('#main .view');
-  if(old&&out){old.className=(hb?'':'view ')+out}
+  if(old&&out){old.className=(hb?'hbody ':'view ')+out}
   clearTimeout(navT);
   navT=setTimeout(function(){
     navT=0;var b=bodyOnly&&tab==='home'?document.getElementById('hb'):null;
-    if(b){b.innerHTML=vHomeBody(true);b.style.transition=b.style.transform=b.style.opacity='';b.className='';b.offsetWidth;b.className=inn;fitHome()}
+    if(b){b.innerHTML=vHomeBody(true);b.style.transition=b.style.transform=b.style.opacity='';b.className='hbody';b.offsetWidth;b.className='hbody '+inn;fitHome()}
     else{render(inn);document.getElementById('main').scrollTop=0}
   },120);
 }
@@ -1965,7 +1965,7 @@ function delEd(){
 }
 
 /* ---------- веб-версия (iPhone) ---------- */
-var WEBVER='4.7.13',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var WEBVER='4.7.14',IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function standalone(){return !!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function webNote(){
   var h='<div class="lbl">Веб-версия</div><div class="mut" style="font-size:13px;margin:0 4px 8px">';
